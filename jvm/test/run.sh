@@ -51,7 +51,10 @@ exec_regions() {
     vmmap -w "$pid" > "$name.map"
     kill "$pid"
     wait $job 2>/dev/null || true
-    grep -q '__TEXT.* r-x/' "$name.map"
+    if ! grep -q '__TEXT.* r-x/' "$name.map"; then
+        echo "Could not read the memory map" >&2
+        return 1
+    fi
     grep -E ' [r-][w-]x/' "$name.map" | grep -v '^__TEXT' || true
 }
 
