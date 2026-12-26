@@ -258,6 +258,7 @@ int launchJVM(NSString *username, id launchTarget, int width, int height, int mi
     margv[++margc] = [NSString stringWithFormat:@"%@/bin/java", javaHome].UTF8String;
     if (jitless) {
         margv[++margc] = "-zero";
+        margv[++margc] = "-Xint";
         margv[++margc] = "-XX:+IgnoreUnrecognizedVMOptions";
         margv[++margc] = "-XX:+UseSerialGC";
         margv[++margc] = "-Xss2M";

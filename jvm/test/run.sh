@@ -67,7 +67,7 @@ if [ -z "$jit" ]; then
 fi
 
 echo "== Zero build"
-zero=$(exec_regions zero -zero -XX:+UseSerialGC)
+zero=$(exec_regions zero -zero -Xint -XX:+UseSerialGC)
 grep -q '^PASSED zero' zero.log
 if [ -n "$zero" ]; then
     echo "Zero has executable memory:"
