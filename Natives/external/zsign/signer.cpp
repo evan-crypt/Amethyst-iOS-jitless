@@ -8,7 +8,6 @@
 #include <OpenSSL/x509.h>
 
 void writeToNSLog(const char *msg) {
-    printf("[Signer] %s", msg);
 }
 
 void writeToNSLogFlood(const char *msg) {
