@@ -189,7 +189,7 @@ def version_flags(jdk, ver):
     return ([f"-DVERSION_{k}={v}" for k, v in ints.items()] +
             [f'-DVERSION_{k}="{v}"' for k, v in strs.items()] +
             ['-DVENDOR_VERSION_STRING=""', f'-DHOTSPOT_VERSION_STRING="{text}"', '-DDEBUG_LEVEL="release"',
-             '-DHOTSPOT_BUILD_TIME="1970-01-01T00:00:00Z"', '-DCPU="aarch64"'])
+             '-DHOTSPOT_BUILD_TIME="1970-01-01T00:00:00Z"', '-DCPU="aarch64"', '-DJVM_VARIANT="zero"'])
 
 
 OFF = {

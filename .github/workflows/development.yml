@@ -10,6 +10,10 @@ on:
       - 'l10n_main'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   jvm:
     name: Zero JVM ${{ matrix.version }}
