@@ -19,8 +19,7 @@ cat > ent.xml <<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>com.apple.security.cs.disable-library-validation</key><true/>
-<key>com.apple.security.cs.allow-dyld-environment-variables</key><true/>
+<key>com.apple.security.get-task-allow</key><true/>
 </dict></plist>
 XML
 
@@ -28,24 +27,48 @@ while IFS= read -r file; do
     if file -b "$file" | grep -q Mach-O; then
         chmod u+wx "$file"
         vtool -arch arm64 -set-build-version 7 14.0 16.0 -replace -output "$file" "$file"
-        codesign -f -s - -o runtime --entitlements ent.xml "$file"
+        codesign -f -s - --entitlements ent.xml "$file"
     fi
 done < <(find jre -type f)
 
 "$JAVA_HOME/bin/javac" -nowarn --release 8 -d classes "$here/Smoke.java"
 
-java() {
-    xcrun simctl spawn booted "$work/jre/bin/java" "$@"
+# Prints regions
+exec_regions() {
+    local name=$1
+    shift
+    xcrun simctl spawn booted "$work/jre/bin/java" "$@" -Dhold=true -Xmx512m \
+        -cp "$work/classes" Smoke > "$name.log" 2>&1 &
+    local job=$!
+    for _ in $(seq 180); do
+        grep -q '^HOLD' "$name.log" && break
+        kill -0 $job 2>/dev/null || break
+        sleep 1
+    done
+    cat "$name.log" >&2
+    local pid
+    pid=$(sed -n 's/^HOLD //p' "$name.log")
+    vmmap -w "$pid" > "$name.map"
+    kill "$pid"
+    wait $job 2>/dev/null || true
+    grep -q '__TEXT.* r-x/' "$name.map"
+    grep -E ' [r-][w-]x/' "$name.map" | grep -v '^__TEXT' || true
 }
 
-echo "== JIT build, expected to fail"
-if java -Xmx256m -cp "$work/classes" Smoke > jit.log 2>&1; then
-    echo "It started, so this check cannot prove anything"
-    cat jit.log
+echo "== JIT build"
+jit=$(exec_regions jit -XX:+UseSerialGC)
+echo "$jit" | head -5
+if [ -z "$jit" ]; then
+    echo "No executable memory found, so this check cannot prove anything"
     exit 1
 fi
-tail -5 jit.log || true
 
 echo "== Zero build"
-java -zero -XX:+UseSerialGC -Xmx512m -cp "$work/classes" Smoke | tee zero.log
-grep -q PASSED zero.log
+zero=$(exec_regions zero -zero -XX:+UseSerialGC)
+grep -q '^PASSED zero' zero.log
+if [ -n "$zero" ]; then
+    echo "Zero has executable memory:"
+    echo "$zero"
+    exit 1
+fi
+echo "Zero has no executable memory"

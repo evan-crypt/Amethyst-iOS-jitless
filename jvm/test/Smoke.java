@@ -46,7 +46,6 @@ public class Smoke {
     public static void main(String[] args) throws Exception {
         String vm = System.getProperty("java.vm.name");
         System.out.println(System.getProperty("java.version") + " " + vm);
-        check("zero", vm.contains("Zero"));
 
         check("lambda", IntStream.range(0, 1000).mapToObj(i -> "" + i)
             .collect(Collectors.joining()).length() == 2890);
@@ -87,12 +86,18 @@ public class Smoke {
 
         check("math", Math.abs(Math.sin(1) - 0.8414709848078965) < 1e-15);
         testSocket();
-        testRecorder();
+        if (vm.contains("Zero")) testRecorder();
 
         long start = System.nanoTime();
         long sum = 0;
         for (int i = 0; i < 100_000_000; i++) sum += i ^ (sum >> 3);
         System.out.println("loop: " + (System.nanoTime() - start) / 1000000 + " ms " + sum);
-        System.out.println("PASSED");
+        System.out.println("PASSED " + (vm.contains("Zero") ? "zero" : "jit"));
+
+        if (Boolean.getBoolean("hold")) {
+            String name = java.lang.management.ManagementFactory.getRuntimeMXBean().getName();
+            System.out.println("HOLD " + name.split("@")[0]);
+            Thread.sleep(120000);
+        }
     }
 }
