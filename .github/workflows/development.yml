@@ -58,6 +58,7 @@ jobs:
     needs: jvm
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         version: [8, 17, 21, 25]
     runs-on: macos-15

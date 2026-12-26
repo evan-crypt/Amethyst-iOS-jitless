@@ -43,6 +43,30 @@ public class Smoke {
         check("recorder is off: " + state, state.equals("false"));
     }
 
+    interface Shape {
+        int area();
+    }
+
+    static class Box implements Shape {
+        int w, h;
+        Box(int w, int h) { this.w = w; this.h = h; }
+        public int area() { return w * h; }
+    }
+
+    static long mix() {
+        Shape[] shapes = new Shape[256];
+        for (int i = 0; i < shapes.length; i++) shapes[i] = new Box(i, 3);
+        Map<Integer, Shape> map = new HashMap<>();
+        long sum = 0;
+        for (int i = 0; i < 3_000_000; i++) {
+            Shape shape = shapes[i & 255];
+            sum += shape.area();
+            ((Box) shape).w ^= 1;
+            if ((i & 15) == 0) map.put(i & 1023, shape);
+        }
+        return sum + map.size();
+    }
+
     public static void main(String[] args) throws Exception {
         String vm = System.getProperty("java.vm.name");
         System.out.println(System.getProperty("java.version") + " " + vm);
@@ -92,6 +116,9 @@ public class Smoke {
         long sum = 0;
         for (int i = 0; i < 100_000_000; i++) sum += i ^ (sum >> 3);
         System.out.println("loop: " + (System.nanoTime() - start) / 1000000 + " ms " + sum);
+        start = System.nanoTime();
+        sum = mix();
+        System.out.println("mix: " + (System.nanoTime() - start) / 1000000 + " ms " + sum);
         System.out.println("PASSED " + (vm.contains("Zero") ? "zero" : "jit"));
 
         if (Boolean.getBoolean("hold")) {

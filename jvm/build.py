@@ -58,6 +58,18 @@ class Toolchain:
         self.flags = ["-target", f"arm64-apple-ios{MIN_IOS}", "-isysroot", self.sdk]
 
 
+def loop_flags(tc):
+    flags = ["-fno-vectorize", "-fno-slp-vectorize"]
+    for name in ("tail-dup-pred-size", "tail-dup-succ-size"):
+        extra = ["-mllvm", f"-{name}=5000"]
+        res = subprocess.run([*tc.cxx, *tc.flags, *extra, "-x", "c++", "-c", os.devnull, "-o", os.devnull],
+                             capture_output=True)
+        if res.returncode == 0:
+            flags += extra
+    print("Interpreter flags:", *flags)
+    return flags
+
+
 def compile_all(tc, jobs, out, workers):
     failed = []
 
@@ -280,7 +292,9 @@ def main():
     flags = jvm_flags(jdk, ver, dirs, gen, ffi_inc)
     vflags = version_flags(jdk, ver)
     versioned = {"abstract_vm_version.cpp", "vm_version.cpp", "arguments.cpp"}
-    jobs = [(f, flags + (vflags if f.name in versioned else [])) for f in files]
+    loop = loop_flags(tc)
+    jobs = [(f, flags + (vflags if f.name in versioned else []) +
+             (loop if f.name.startswith("bytecodeInterpreter") else [])) for f in files]
     print(f"Compiling {len(jobs)} files for Java {ver}", flush=True)
     objs = compile_all(tc, jobs, build / "obj", a.j)
 
