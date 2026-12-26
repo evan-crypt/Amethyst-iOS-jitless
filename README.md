@@ -74,6 +74,19 @@ Amethyst makes use of **just-in-time compilation**, or JIT, to provide usable sp
 (*) AltServer running on the local network is required.
 (#) Only the first time.
 
+### Playing without JIT
+JIT-less mode runs Java in an interpreter (OpenJDK Zero) that never creates executable memory. It is much slower than JIT, so use JIT when you can.
+
+1. Install Amethyst with SideStore.
+2. In Amethyst, open **Settings > Java Tweaks** and tap **Import certificate from SideStore**. Allow the export in SideStore.
+3. JIT-less mode turns on once the certificate passes a signing test. Launch the game as usual.
+
+The certificate signs native libraries that mods load at runtime. It stays in the device keychain. If SideStore replaces its certificate, import it again. You can also import a `.p12` file, as long as it is the one Amethyst was signed with.
+
+Flight Recorder, ZGC and Shenandoah are not available in this mode.
+
+To build the interpreter yourself, run `python3 jvm/build.py <8|17|21|25>` before `gmake`.
+
 ## Contributors
 Amethyst is amazing, and surprisingly stable, and it wouldn't be this way without the commmunity that helped and contribute to the project! Some notable names:
 
@@ -105,3 +118,6 @@ Amethyst is amazing, and surprisingly stable, and it wouldn't be this way withou
 - [UnzipKit](https://github.com/abbeycode/UnzipKit): [BSD-2 License](https://github.com/abbeycode/UnzipKit/blob/master/LICENSE).
 - [DyldDeNeuralyzer](https://github.com/xpn/DyldDeNeuralyzer): bypasses Library Validation for loading external runtime
 - Thanks to [MCHeads](https://mc-heads.net) for providing Minecraft avatars.
+- [zsign](https://github.com/zhlynn/zsign), via [LiveContainer](https://github.com/LiveContainer/LiveContainer): [Apache License 2.0](Natives/external/zsign/LICENSE).
+- [OpenSSL](https://github.com/krzyzanowskim/OpenSSL): Apache License 2.0.
+- [libffi](https://github.com/libffi/libffi): MIT License.

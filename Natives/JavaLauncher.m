@@ -260,6 +260,7 @@ int launchJVM(NSString *username, id launchTarget, int width, int height, int mi
         margv[++margc] = "-zero";
         margv[++margc] = "-XX:+IgnoreUnrecognizedVMOptions";
         margv[++margc] = "-XX:+UseSerialGC";
+        margv[++margc] = "-Xss2M";
     }
     margv[++margc] = "-XstartOnFirstThread";
     if (!launchJar) {
