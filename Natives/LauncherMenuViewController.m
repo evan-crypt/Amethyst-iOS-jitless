@@ -1,4 +1,5 @@
 #import "authenticator/BaseAuthenticator.h"
+#import "JITLess.h"
 #import "AccountListViewController.h"
 #import "AFNetworking.h"
 #import "ALTServerConnection.h"
@@ -137,7 +138,9 @@
     
     if (getEntitlementValue(@"get-task-allow")) {
         [self displayProgress:localize(@"login.jit.checking", nil)];
-        if (isJITEnabled(false)) {
+        if (isJITLess()) {
+            [self displayProgress:nil];
+        } else if (isJITEnabled(false)) {
             [self displayProgress:localize(@"login.jit.enabled", nil)];
             [self displayProgress:nil];
         } else if (@available(iOS 17.0, *)) {

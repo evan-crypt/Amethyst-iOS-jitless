@@ -13,6 +13,7 @@
 
 #import "ios_uikit_bridge.h"
 #import "JavaLauncher.h"
+#import "JITLess.h"
 #import "LauncherPreferences.h"
 #import "MinecraftOptionUtils.h"
 #import "PLLogOutputView.h"
@@ -70,6 +71,10 @@ void init_loadCustomEnv() {
     }
 }
 
+static BOOL isGCFlag(NSString *arg) {
+    return [arg hasPrefix:@"-XX:+Use"] && [arg hasSuffix:@"GC"];
+}
+
 void init_loadCustomJvmFlags(int* argc, const char** argv) {
     NSString *jvmargs = [PLProfiles resolveKeyForCurrentProfile:@"javaArgs"];
     if (jvmargs == nil) return;
@@ -90,6 +95,10 @@ void init_loadCustomJvmFlags(int* argc, const char** argv) {
                 break;
             }
         }
+        if (isJITLess() && isGCFlag([@"-" stringByAppendingString:jvmarg])) {
+            NSLog(@"[JavaLauncher] Ignored JVM flag: -%@", jvmarg);
+            ignore = YES;
+        }
         if (ignore) continue;
 
         ++*argc;
@@ -106,7 +115,8 @@ int launchJVM(NSString *username, id launchTarget, int width, int height, int mi
     init_loadCustomEnv();
 
     DeviceGetJITFlags(YES); // refresh JIT flags right after loading env
-    BOOL requiresTXMWorkaround = DeviceHasJITFlags(JIT_FLAG_FORCE_MIRRORED | JIT_FLAG_HAS_TXM);
+    BOOL jitless = isJITLess();
+    BOOL requiresTXMWorkaround = !jitless && DeviceHasJITFlags(JIT_FLAG_FORCE_MIRRORED | JIT_FLAG_HAS_TXM);
     BOOL jit26AlwaysAttached = getPrefBool(@"debug.debug_always_attached_jit");
     if (requiresTXMWorkaround) {
         static void *result;
@@ -136,7 +146,9 @@ int launchJVM(NSString *username, id launchTarget, int width, int height, int mi
         // make sure we don't get stuck in EXC_BAD_ACCESS
         task_set_exception_ports(mach_task_self(), EXC_MASK_BAD_ACCESS, 0, EXCEPTION_DEFAULT, MACHINE_THREAD_STATE);
     }
-    if (!requiresTXMWorkaround || jit26AlwaysAttached) {
+    if (jitless) {
+        NSLog(@"[JavaLauncher] JIT-less mode, certificate: %@", hasCert() ? @"YES" : @"NO");
+    } else if (!requiresTXMWorkaround || jit26AlwaysAttached) {
         if (jit26AlwaysAttached) {
             // Only allow StikDebug to catch our breakpoints to prevent any stutters
             task_set_exception_ports(mach_task_self(), EXC_MASK_ALL & ~EXC_MASK_BREAKPOINT, 0,
@@ -204,6 +216,18 @@ int launchJVM(NSString *username, id launchTarget, int width, int height, int mi
         }
     }
 
+    if (jitless) {
+        NSString *zero = [javaHome stringByAppendingPathComponent:@"lib/zero/libjvm.dylib"];
+        if (![fm fileExistsAtPath:zero]) {
+            UIKit_returnToSplitView();
+            showDialog(localize(@"Error", nil), localize(@"jitless.error.runtime", nil));
+            return 1;
+        }
+        if ([javaHome hasPrefix:@(getenv("AME_HOME"))]) {
+            signDir(javaHome);
+        }
+    }
+
     setenv("JAVA_HOME", javaHome.UTF8String, 1);
     NSLog(@"[JavaLauncher] JAVA_HOME has been set to %@", javaHome);
 
@@ -232,6 +256,11 @@ int launchJVM(NSString *username, id launchTarget, int width, int height, int mi
     const char *margv[1000];
 
     margv[++margc] = [NSString stringWithFormat:@"%@/bin/java", javaHome].UTF8String;
+    if (jitless) {
+        margv[++margc] = "-zero";
+        margv[++margc] = "-XX:+IgnoreUnrecognizedVMOptions";
+        margv[++margc] = "-XX:+UseSerialGC";
+    }
     margv[++margc] = "-XstartOnFirstThread";
     if (!launchJar) {
         margv[++margc] = "-Djava.system.class.loader=net.kdt.pojavlaunch.PojavClassLoader";
@@ -269,8 +298,10 @@ int launchJVM(NSString *username, id launchTarget, int width, int height, int mi
     margv[++margc] = "-XX:+DisablePrimordialThreadGuardPages";
 
     // On iOS 26, use mirror mapped JIT by default
-    if (@available(iOS 26.0, *)) {
-        margv[++margc] = "-XX:+MirrorMappedCodeCache";
+    if (!jitless) {
+        if (@available(iOS 26.0, *)) {
+            margv[++margc] = "-XX:+MirrorMappedCodeCache";
+        }
     }
 
     // Disable Forge 1.16.x early progress window
@@ -351,6 +382,7 @@ int launchJVM(NSString *username, id launchTarget, int width, int height, int mi
 
     if ([launchTarget isKindOfClass:NSDictionary.class]) {
         for (NSString *arg in launchTarget[@"arguments"][@"jvm_processed"]) {
+            if (jitless && isGCFlag(arg)) continue;
             margv[++margc] = arg.UTF8String;
         }
     }

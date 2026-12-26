@@ -2,6 +2,7 @@
 
 #import "DBNumberedSlider.h"
 #import "HostManagerBridge.h"
+#import "JITLess.h"
 #import "LauncherNavigationController.h"
 #import "LauncherMenuViewController.h"
 #import "LauncherPreferences.h"
@@ -318,6 +319,42 @@
         ], @[
         // Java tweaks
             @{@"icon": @"sparkles"},
+            @{@"key": @"jitless",
+                @"hasDetail": @YES,
+                @"icon": @"bolt.slash",
+                @"type": self.typeSwitch,
+                @"enableCondition": whenNotInGame
+            },
+            @{@"key": @"cert_sidestore",
+                @"hasDetail": @YES,
+                @"icon": @"square.and.arrow.down",
+                @"type": self.typeButton,
+                @"enableCondition": whenNotInGame,
+                @"action": ^void(){
+                    askStoreCert();
+                }
+            },
+            @{@"key": @"cert_file",
+                @"icon": @"folder",
+                @"type": self.typeButton,
+                @"enableCondition": whenNotInGame,
+                @"action": ^void(){
+                    pickCert(self);
+                }
+            },
+            @{@"key": @"cert_remove",
+                @"icon": @"trash",
+                @"type": self.typeButton,
+                @"enableCondition": ^BOOL(){
+                    return whenNotInGame() && hasCert();
+                },
+                @"requestReload": @YES,
+                @"showConfirmPrompt": @YES,
+                @"destructive": @YES,
+                @"action": ^void(){
+                    removeCert();
+                }
+            },
             @{@"key": @"manage_runtime",
                 @"hasDetail": @YES,
                 @"icon": @"cube",
@@ -405,6 +442,7 @@
     ];
 
     [super viewDidLoad];
+    [NSNotificationCenter.defaultCenter addObserver:self.tableView selector:@selector(reloadData) name:@"CertChanged" object:nil];
     if (self.navigationController == nil) {
         self.tableView.alpha = 0.9;
     }
@@ -435,6 +473,10 @@
             NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"],
             CONFIG_TYPE, CONFIG_BRANCH, CONFIG_COMMIT,
             UIDevice.currentDevice.completeOSVersion, [HostManager GetModelName], getenv("AME_DETECTEDINST"), getpid()];
+    }
+
+    if ([self.prefSections[section] isEqualToString:@"java"]) {
+        return certInfo();
     }
 
     NSString *footer = NSLocalizedStringWithDefaultValue(([NSString stringWithFormat:@"preference.section.footer.%@", self.prefSections[section]]), @"Localizable", NSBundle.mainBundle, @" ", nil);

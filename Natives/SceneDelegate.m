@@ -1,5 +1,6 @@
 #import "SceneDelegate.h"
 #import "ios_uikit_bridge.h"
+#import "JITLess.h"
 #import "utils.h"
 
 extern UIWindow *mainWindow;
@@ -18,6 +19,17 @@ extern UIWindow *mainWindow;
     mainWindow = self.window;
     launchInitialViewController(self.window);
     [self.window makeKeyAndVisible];
+    if (connectionOptions.URLContexts.count > 0) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self scene:scene openURLContexts:connectionOptions.URLContexts];
+        });
+    }
+}
+
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)contexts {
+    for (UIOpenURLContext *context in contexts) {
+        openCertURL(context.URL);
+    }
 }
 
 

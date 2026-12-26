@@ -58,6 +58,7 @@
                 @"17": @"internal",
                 @"21": @"internal"
             }.mutableCopy,
+            @"jitless": @NO,
             @"java_args": @"",
             @"env_variables": @"",
             @"auto_ram": @(!getEntitlementValue(@"com.apple.private.memorystatus")),
