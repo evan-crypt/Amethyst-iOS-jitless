@@ -97,7 +97,6 @@ def build_ffi(tc, src, out, workers):
 #define EH_FRAME_FLAGS "aw"
 #define FFI_EXEC_TRAMPOLINE_TABLE 1
 #define HAVE_ALLOCA_H 1
-#define HAVE_AS_CFI_PSEUDO_OP 1
 #define HAVE_MEMCPY 1
 #define HAVE_INTTYPES_H 1
 #define HAVE_STDINT_H 1
