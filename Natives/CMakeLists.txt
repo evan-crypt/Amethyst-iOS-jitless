@@ -64,6 +64,14 @@ target_link_libraries(tinygl4angle
   "-framework libGLESv2"
 )
 
+# Signer for JIT-less mode
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -target arm64-apple-ios")
+file(GLOB ZSIGN_SOURCES external/zsign/*.cpp external/zsign/common/*.cpp)
+add_library(zsign SHARED ${ZSIGN_SOURCES})
+set_target_properties(zsign PROPERTIES CXX_STANDARD 11)
+target_compile_options(zsign PRIVATE -w -fvisibility=hidden "-F${OPENSSL_DIR}")
+target_link_libraries(zsign "-F'${OPENSSL_DIR}'" "-framework OpenSSL")
+
 # AFNetworking
 add_library(AFNetworking SHARED
   external/AFNetworking/AFNetworking/AFSecurityPolicy.m
@@ -99,6 +107,7 @@ add_executable(AngelAuraAmethyst
   main.m
   main_hook.m
   JavaLauncher.m
+  JITLess.m
   external/fishhook/fishhook.c
   UIKit+hook.m
 
@@ -197,6 +206,7 @@ target_link_libraries(AngelAuraAmethyst
   "-framework GameController"
   "-framework IOKit"
   "-framework QuartzCore"
+  "-framework Security"
   "-framework UIKit"
   "-framework UniformTypeIdentifiers"
   "-framework UnzipKit"

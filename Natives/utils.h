@@ -79,6 +79,7 @@ BOOL DeviceHasJITFlags(JITFlags flags);
 
 // Init functions
 void init_bypassDyldLibValidation();
+BOOL isBypassed();
 void init_hookFunctions();
 void init_hookUIKitConstructor();
 void init_setupMultiDir();

@@ -5,6 +5,7 @@
 #import "CustomControlsViewController.h"
 #import "DownloadProgressViewController.h"
 #import "JavaGUIViewController.h"
+#import "JITLess.h"
 #import "LauncherMenuViewController.h"
 #import "LauncherNavigationController.h"
 #import "LauncherPreferences.h"
@@ -19,6 +20,7 @@
 #import "utils.h"
 
 #import <objc/runtime.h>
+#include <stdatomic.h>
 #include <sys/time.h>
 
 #define AUTORESIZE_MASKS UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin
@@ -427,7 +429,10 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     BOOL hasTrollStoreJIT = getEntitlementValue(@"jb.pmap_cs.custom_trust");
     BOOL isLiveContainer = getenv("LC_HOME_PATH") != NULL;
 
-    if (isJITEnabled(false)) {
+    if (isJITLess()) {
+        [self startJITLess:handler];
+        return;
+    } else if (isJITEnabled(false)) {
         [ALTServerManager.sharedManager stopDiscovering];
         handler();
         return;
@@ -456,23 +461,43 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     UIAlertController* alert = [UIAlertController alertControllerWithTitle:localize(@"launcher.wait_jit.title", nil)
         message:hasTrollStoreJIT ? localize(@"launcher.wait_jit_trollstore.message", nil) : localize(@"launcher.wait_jit.message", nil)
         preferredStyle:UIAlertControllerStyleAlert];
-/* TODO:
-    UIAlertAction *cancel = [UIAlertAction actionWithTitle:localize(@"Cancel", nil) style:UIAlertActionStyleCancel handler:^{
-        
-    }];
-    [alert addAction:cancel];
-*/
+    __block atomic_bool stopped = false;
+    [alert addAction:[UIAlertAction actionWithTitle:localize(@"jitless.play", nil) style:UIAlertActionStyleDefault handler:^(id action) {
+        atomic_store(&stopped, true);
+        setPrefBool(@"java.jitless", YES);
+        self.progressText.text = nil;
+        [self startJITLess:handler];
+    }]];
     [self presentViewController:alert animated:YES completion:nil];
 
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
         while (!isJITEnabled(false)) {
             // Perform check for every 200ms
             usleep(1000*200);
+            if (atomic_load(&stopped)) return;
         }
         dispatch_async(dispatch_get_main_queue(), ^{
+            if (atomic_load(&stopped)) return;
             [alert dismissViewControllerAnimated:YES completion:handler];
         });
     });
+}
+
+- (void)startJITLess:(void(^)(void))handler {
+    if (hasCert()) {
+        handler();
+        return;
+    }
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:localize(@"jitless.nocert.title", nil)
+        message:localize(@"jitless.nocert.message", nil) preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:localize(@"preference.title.cert_sidestore", nil) style:UIAlertActionStyleDefault handler:^(id action) {
+        askStoreCert();
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:localize(@"jitless.nocert.play", nil) style:UIAlertActionStyleDefault handler:^(id action) {
+        handler();
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:localize(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 #pragma mark - UIPopoverPresentationControllerDelegate

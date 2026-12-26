@@ -80,6 +80,25 @@
 "launcher.wait_jit.title" = "Waiting for JIT";
 "launcher.wait_jit.message" = "Amethyst relies on Just-in-time compilation for Java to work at maximum performance.";
 "launcher.wait_jit_trollstore.message" = "If you still see this message, please enable URL Scheme in TrollStore.";
+"jitless.play" = "Play without JIT";
+"jitless.nocert.title" = "No certificate imported";
+"jitless.nocert.message" = "The game can start without one, but mods and features that load their own native libraries will fail. Import the certificate from SideStore to fix that.";
+"jitless.nocert.play" = "Play anyway";
+"jitless.cert.none" = "Certificate: not imported";
+"jitless.cert.valid" = "Certificate: valid until %@";
+"jitless.cert.expired" = "This certificate has expired. Refresh Amethyst in SideStore, then import it again.";
+"jitless.cert.mismatch" = "This certificate is not the one Amethyst was signed with. Refresh Amethyst in SideStore, then import it again.";
+"jitless.cert.unreadable" = "The certificate could not be read. Check the file and its password.";
+"jitless.password.title" = "Certificate password";
+"jitless.done.title" = "JIT-less mode is ready";
+"jitless.done.message" = "Certificate valid until %@. The game now starts without JIT. It runs in an interpreter, so expect much lower performance than with JIT.";
+"jitless.error.signer" = "The signing library could not be loaded. Reinstall Amethyst.";
+"jitless.error.profile" = "No provisioning profile was found in the app. JIT-less signing needs Amethyst to be installed through SideStore, AltStore or another tool that uses a developer certificate.";
+"jitless.error.keychain" = "The certificate could not be saved to the keychain (error %d).";
+"jitless.error.test" = "The certificate was imported, but iOS rejected a library signed with it. Refresh Amethyst in SideStore, then import the certificate again.";
+"jitless.error.sidestore" = "SideStore could not be opened. Install or update SideStore, or import a .p12 file instead.";
+"jitless.error.url" = "SideStore did not send a certificate. Update SideStore and try again.";
+"jitless.error.runtime" = "This Java runtime has no interpreter for JIT-less mode. Select the built-in runtime in Java Tweaks, or turn off JIT-less mode.";
 
 "login.error.username.outOfRange" = "Username must be at least 3 characters and a maximum of 16 characters";
 
@@ -247,6 +266,12 @@
 "preference.title.java_args" = "JVM Launch arguments";
 "preference.detail.java_args" = "Pass arguments to Java when launching Minecraft. Be careful, this can make the game crash if modified incorrectly.";
 "preference.placeholder.java_args" = "Specify arguments...";
+"preference.title.jitless" = "JIT-less mode";
+"preference.detail.jitless" = "Run Java in an interpreter so JIT is not needed. Much slower than JIT.";
+"preference.title.cert_sidestore" = "Import certificate from SideStore";
+"preference.detail.cert_sidestore" = "Used to sign native libraries that mods load while the game runs. Import it again if SideStore replaces it.";
+"preference.title.cert_file" = "Import certificate from .p12 file";
+"preference.title.cert_remove" = "Remove certificate";
 "preference.title.env_variables" = "Environment variables";
 "preference.detail.env_variables" = "Set custom environment variables when launching Minecraft. Be careful, this can make the game crash if modified incorrectly.";
 "preference.placeholder.env_variables" = "Specify variables...";

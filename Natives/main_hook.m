@@ -2,6 +2,7 @@
 #import "PLLogOutputView.h"
 #import "SurfaceViewController.h"
 #import "ios_uikit_bridge.h"
+#import "JITLess.h"
 #import "utils.h"
 #import "mach_excServer.h"
 
@@ -79,8 +80,10 @@ void* hooked_dlopen(const char* path, int mode) {
     char fullpath[PATH_MAX];
     BOOL shouldUseDyldBypass = path && realpath(path, fullpath) && (strstr(fullpath, home) || strstr(fullpath, tmp));
     shouldUseDyldBypass26PPL &= shouldUseDyldBypass;
-    if (shouldUseDyldBypass) {
+    if (shouldUseDyldBypass && isBypassed()) {
         PLPatchMachOPlatformForFile(path);
+    } else if (shouldUseDyldBypass) {
+        signLib(@(fullpath));
     }
     if (shouldUseDyldBypass26PPL) {
         __attribute__((musttail)) return hooked_dlopen_26_ppl(path, mode);

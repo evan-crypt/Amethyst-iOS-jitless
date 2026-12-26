@@ -225,8 +225,12 @@ int hooked___fcntl(int fildes, int cmd, void *param) {
     return orig_fcntl(fildes, cmd, param);
 }
 
+static BOOL bypassed;
+BOOL isBypassed() {
+    return bypassed;
+}
+
 void init_bypassDyldLibValidation() {
-    static BOOL bypassed;
     if (bypassed) return;
     bypassed = YES;
 

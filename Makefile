@@ -109,6 +109,10 @@ AME_JRE8_DIR        ?= $(SOURCEDIR)/depends/java-8-openjdk
 AME_JRE17_DIR       ?= $(SOURCEDIR)/depends/java-17-openjdk
 AME_JRE21_DIR       ?= $(SOURCEDIR)/depends/java-21-openjdk
 AME_JRE25_DIR       ?= $(SOURCEDIR)/depends/java-25-openjdk
+ZERO_DIR            ?= $(SOURCEDIR)/jvm/out
+
+OPENSSL_URL := https://github.com/krzyzanowskim/OpenSSL/releases/download/3.3.3001/OpenSSL.xcframework.zip
+OPENSSL_SHA := bd02bfeb7a01b63a5b210e3327b7eac3887badb73137f3ddc37de504e6555cfb
 
 # Function to use later for checking dependencies
 METHOD_DEPCHECK   = $(shell $(1) >/dev/null 2>&1 && echo 1)
@@ -256,7 +260,7 @@ check:
 		$(info $(shell printf "%-20s" "$(v)") = $(value $(v)))) \
 	)
 
-native: dep_mg
+native: dep_mg dep_openssl
 	echo '[Amethyst v$(VERSION)] native - start'
 	mkdir -p $(WORKINGDIR)
 	cd $(WORKINGDIR) && cmake \
@@ -271,6 +275,7 @@ native: dep_mg
 		-DCONFIG_BRANCH="$(BRANCH)" \
 		-DCONFIG_COMMIT="$(COMMIT)" \
 		-DCONFIG_RELEASE=$(RELEASE) \
+		-DOPENSSL_DIR="$(SOURCEDIR)/depends/openssl" \
 		..
 
 	cmake --build $(WORKINGDIR) --config $(CMAKE_BUILD_TYPE) -j$(JOBS)
@@ -280,7 +285,7 @@ native: dep_mg
 
 java:
 	echo '[Amethyst v$(VERSION)] java - start'
-	$(MAKE) -C JavaApp -j$(JOBS) BOOTJDK=$(BOOTJDK)
+	$(MAKE) -C JavaApp -j1 BOOTJDK=$(BOOTJDK)
 	echo '[Amethyst v$(VERSION)] java - end'
 
 jre: native
@@ -303,7 +308,33 @@ jre: native
 	cp $(WORKINGDIR)/libawt_xawt.dylib $(OUTPUTDIR)/java_runtimes/java-17-openjdk/lib;
 	cp $(WORKINGDIR)/libawt_xawt.dylib $(OUTPUTDIR)/java_runtimes/java-21-openjdk/lib;
 	cp $(WORKINGDIR)/libawt_xawt.dylib $(OUTPUTDIR)/java_runtimes/java-25-openjdk/lib
+	$(MAKE) zero
 	echo '[Amethyst v$(VERSION)] jre - end'
+
+dep_openssl:
+	mkdir -p $(SOURCEDIR)/depends
+	cd $(SOURCEDIR)/depends; \
+	if [ ! -d openssl/OpenSSL.framework ]; then \
+		curl -fsSL -o openssl.zip '$(OPENSSL_URL)'; \
+		echo '$(OPENSSL_SHA)  openssl.zip' | shasum -a 256 -c -; \
+		rm -rf OpenSSL.xcframework; \
+		unzip -q openssl.zip 'OpenSSL.xcframework/ios-arm64/*'; \
+		mkdir -p openssl; \
+		mv OpenSSL.xcframework/ios-arm64/OpenSSL.framework openssl/; \
+		rm -rf openssl.zip OpenSSL.xcframework; \
+	fi
+
+# Built by jvm/build.py
+zero:
+	for v in 8 17 21 25; do \
+		if [ ! -f "$(ZERO_DIR)/$$v/libjvm.dylib" ]; then \
+			echo "Missing $(ZERO_DIR)/$$v/libjvm.dylib, run: python3 jvm/build.py $$v"; exit 1; \
+		fi; \
+		lib=$(OUTPUTDIR)/java_runtimes/java-$$v-openjdk/lib; \
+		mkdir -p $$lib/zero; \
+		cp "$(ZERO_DIR)/$$v/libjvm.dylib" $$lib/zero/; \
+		grep -q '^-zero' $$lib/jvm.cfg || echo '-zero KNOWN' >> $$lib/jvm.cfg; \
+	done
 
 dep_mg:
 	echo '[Amethyst v$(VERSION)] dep_mg - start'
@@ -347,6 +378,9 @@ payload: native dep_mg java jre assets
 	cp -R $(SOURCEDIR)/Natives/resources/en.lproj/LaunchScreen.storyboardc $(WORKINGDIR)/AngelAuraAmethyst.app/Base.lproj/ || exit 1
 	cp -R $(SOURCEDIR)/Natives/resources/* $(WORKINGDIR)/AngelAuraAmethyst.app/ || exit 1
 	cp $(WORKINGDIR)/*.dylib $(WORKINGDIR)/AngelAuraAmethyst.app/Frameworks/ || exit 1
+	rm -rf $(WORKINGDIR)/AngelAuraAmethyst.app/Frameworks/OpenSSL.framework
+	mkdir -p $(WORKINGDIR)/AngelAuraAmethyst.app/Frameworks/OpenSSL.framework
+	cp $(SOURCEDIR)/depends/openssl/OpenSSL.framework/{OpenSSL,Info.plist,PrivacyInfo.xcprivacy} $(WORKINGDIR)/AngelAuraAmethyst.app/Frameworks/OpenSSL.framework/ || exit 1
 	cp -R $(SOURCEDIR)/JavaApp/libs/others/* $(WORKINGDIR)/AngelAuraAmethyst.app/libs/ || exit 1
 	cp $(SOURCEDIR)/JavaApp/build/*.jar $(WORKINGDIR)/AngelAuraAmethyst.app/libs/ || exit 1
 	cp -R $(SOURCEDIR)/JavaApp/libs/caciocavallo/* $(WORKINGDIR)/AngelAuraAmethyst.app/libs_caciocavallo || exit 1
@@ -435,4 +469,4 @@ clean:
 
 		
 
-.PHONY: all clean check native java jre package dsym deploy help
+.PHONY: all clean check native dep_openssl zero java jre package dsym deploy help
