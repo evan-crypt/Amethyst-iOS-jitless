@@ -20,14 +20,15 @@ cat > ent.xml <<XML
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>com.apple.security.cs.disable-library-validation</key><true/>
+<key>com.apple.security.cs.allow-dyld-environment-variables</key><true/>
 </dict></plist>
 XML
 
 while IFS= read -r file; do
     if file -b "$file" | grep -q Mach-O; then
         chmod u+wx "$file"
-        vtool -arch arm64 -set-build-version 7 14.0 16.0 -replace -output "$file" "$file" 2>/dev/null
-        codesign -f -s - -o runtime --entitlements ent.xml "$file" 2>/dev/null
+        vtool -arch arm64 -set-build-version 7 14.0 16.0 -replace -output "$file" "$file"
+        codesign -f -s - -o runtime --entitlements ent.xml "$file"
     fi
 done < <(find jre -type f)
 
